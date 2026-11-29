@@ -1,5 +1,5 @@
 import { execFileSync, spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -183,6 +183,7 @@ describe.skipIf(process.platform === "win32")("with the real ssh-add and ssh-key
 
       writeFileSync(join(dir, "msg"), "hello");
       for (const name of ["ed", "rsa", "p521"]) {
+        rmSync(join(dir, "msg.sig"), { force: true }); // ssh-keygen will not overwrite it
         const s = await run("ssh-keygen", ["-Y", "sign", "-n", "test", "-f", join(dir, `${name}.pub`), join(dir, "msg")]);
         expect(s.status, s.stderr).toBe(0);
         const pub = readFileSync(join(dir, `${name}.pub`), "utf8").trim().split(" ");
