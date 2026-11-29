@@ -1,0 +1,48 @@
+{
+  "name": "@rustup/warden-ssh-agent",
+  "version": "0.1.0",
+  "description": "ssh-agent backed by a Bitwarden-compatible vault (Bitwarden, Vaultwarden, Warden), with a separate host-restricted socket for AI agents and automation.",
+  "keywords": [
+    "ssh-agent",
+    "bitwarden",
+    "vaultwarden",
+    "ssh",
+    "agents"
+  ],
+  "license": "MIT",
+  "author": "stkevintan",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/stkevintan/bitwarden-sdk.git",
+    "directory": "agent"
+  },
+  "type": "module",
+  "bin": {
+    "warden-ssh-agent": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.map",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.test.json",
+    "test": "vitest run",
+    "prepare": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@rustup/bitwarden-sdk": "file:.."
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.1"
+  }
+}

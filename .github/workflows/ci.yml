@@ -25,6 +25,20 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  # warden-ssh-agent: unit tests plus the real ssh-add / ssh-keygen -Y sign and verify.
+  agent:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm ci
+        working-directory: agent
+      - run: npm run typecheck && npm test && npm run build
+        working-directory: agent
+
   # Real server + the official CLI: items written by either side must read back on the other.
   # bw insists on HTTPS, so Vaultwarden runs with a throwaway self-signed certificate.
   interop:

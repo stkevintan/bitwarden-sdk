@@ -73,10 +73,10 @@ await BitwardenClient.login({
 
 | Supported | Not supported (yet) |
 |---|---|
-| Personal vault: login and secure-note items, custom fields, URIs, TOTP secret | Organizations and collections (RSA) |
+| Personal vault: login, secure-note and SSH-key items (read), custom fields, URIs, TOTP secret | Organizations and collections (RSA) |
 | Per-item keys written by current Bitwarden clients | Attachments, Sends, folders management |
 | PBKDF2 and Argon2id (bring your own) | Two-factor login, API-key (`client_credentials`) login |
-| Refresh tokens, PascalCase or camelCase servers | Card, identity and SSH-key item types (they are skipped) |
+| Refresh tokens, PascalCase or camelCase servers | Card and identity item types (they are skipped); creating SSH-key items |
 
 ## Compatibility
 
@@ -90,6 +90,11 @@ in production against Warden.
 - Values are only decrypted by `get()`; `list()` decrypts names and field names only.
 - Errors never include plaintext or keys.
 - This library is not affiliated with or endorsed by Bitwarden, Inc.
+
+## warden-ssh-agent
+
+[`agent/`](agent/README.md) is an ssh-agent built on this library, with a separate
+host-restricted socket for AI agents and automation.
 
 ## License
 

@@ -49,12 +49,16 @@ export interface Field {
   type: FieldType;
 }
 
+export type ItemType = "login" | "note" | "ssh";
+
 export interface Item {
   id: string;
-  type: "login" | "note";
+  type: ItemType;
   name: string;
   notes?: string;
   login?: { username?: string; password?: string; uris?: string[]; totp?: string };
+  /** SSH-key items: OpenSSH private key (PEM), public key line, fingerprint. */
+  ssh?: { privateKey: string; publicKey: string; fingerprint?: string };
   fields: Field[];
   folderId?: string;
   favorite: boolean;
@@ -64,7 +68,7 @@ export interface Item {
 /** List entry: names only, no values decrypted. */
 export interface ItemSummary {
   id: string;
-  type: "login" | "note";
+  type: ItemType;
   name: string;
   hasPassword: boolean;
   fieldNames: string[];
@@ -113,6 +117,7 @@ interface WireCipher {
   reprompt?: number;
   login?: { username?: string | null; password?: string | null; totp?: string | null; uris?: { uri?: string | null; match?: number | null }[] | null; [k: string]: unknown } | null;
   secureNote?: { type: number } | null;
+  sshKey?: { privateKey?: string | null; publicKey?: string | null; keyFingerprint?: string | null } | null;
   fields?: WireField[] | null;
   revisionDate?: string;
   deletedDate?: string | null;
@@ -121,6 +126,7 @@ interface WireCipher {
 
 const FIELD_TYPES: FieldType[] = ["text", "hidden", "boolean"];
 const TYPE_NUM = { login: 1, note: 2 } as const;
+const typeName = (n: number): ItemType => (n === 1 ? "login" : n === 5 ? "ssh" : "note");
 
 /** Some servers answer in PascalCase; normalise keys to camelCase, recursively. */
 function camel(v: unknown): unknown {
@@ -344,7 +350,7 @@ export class BitwardenClient {
 
   private async wire(): Promise<WireCipher[]> {
     const s = await this.api<{ ciphers?: WireCipher[] }>("GET", "/api/sync?excludeDomains=true");
-    return (s.ciphers ?? []).filter((c) => !c.deletedDate && !c.organizationId && (c.type === 1 || c.type === 2));
+    return (s.ciphers ?? []).filter((c) => !c.deletedDate && !c.organizationId && (c.type === 1 || c.type === 2 || c.type === 5));
   }
 
   /** The key an item is encrypted with: its own key (newer clients) or the user key. */
@@ -372,7 +378,7 @@ export class BitwardenClient {
     for (const { c, key, name } of await this.withNames()) {
       const fieldNames: string[] = [];
       for (const f of c.fields ?? []) if (f.name) fieldNames.push(await decryptString(f.name, key));
-      out.push({ id: c.id, type: c.type === 1 ? "login" : "note", name, hasPassword: !!c.login?.password, fieldNames, revisionDate: c.revisionDate });
+      out.push({ id: c.id, type: typeName(c.type), name, hasPassword: !!c.login?.password, fieldNames, revisionDate: c.revisionDate });
     }
     return out.sort((a, b) => a.name.localeCompare(b.name));
   }
@@ -410,12 +416,20 @@ export class BitwardenClient {
     for (const u of c.login?.uris ?? []) if (u.uri) uris.push(await decryptString(u.uri, key));
     return {
       id: c.id,
-      type: c.type === 1 ? "login" : "note",
+      type: typeName(c.type),
       name,
       notes: await optional(c.notes, key),
       login:
         c.type === 1
           ? { username: await optional(c.login?.username, key), password: await optional(c.login?.password, key), totp: await optional(c.login?.totp, key), uris }
+          : undefined,
+      ssh:
+        c.type === 5 && c.sshKey?.privateKey
+          ? {
+              privateKey: await decryptString(c.sshKey.privateKey, key),
+              publicKey: (await optional(c.sshKey.publicKey, key)) ?? "",
+              fingerprint: await optional(c.sshKey.keyFingerprint, key),
+            }
           : undefined,
       fields,
       folderId: c.folderId ?? undefined,
@@ -492,6 +506,7 @@ export class BitwardenClient {
       key: next.key ?? null,
       login: next.type === 1 ? next.login : undefined,
       secureNote: next.type === 2 ? (next.secureNote ?? { type: 0 }) : undefined,
+      sshKey: next.type === 5 ? next.sshKey : undefined,
       fields: next.fields?.length ? next.fields : null,
       lastKnownRevisionDate: c.revisionDate,
     });
@@ -533,6 +548,7 @@ export class BitwardenClient {
       key: c.key ?? null,
       login: c.type === 1 ? c.login : undefined,
       secureNote: c.type === 2 ? (c.secureNote ?? { type: 0 }) : undefined,
+      sshKey: c.type === 5 ? c.sshKey : undefined,
       fields,
       lastKnownRevisionDate: c.revisionDate,
     });

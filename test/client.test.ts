@@ -246,3 +246,24 @@ describe("getAll", () => {
     expect(syncs).toBe(1);
   });
 });
+
+describe("SSH-key items", () => {
+  it("decrypts key material and keeps it untouched when a field changes", async () => {
+    const srv = await fakeServer();
+    const bw = await BitwardenClient.login({ ...opts(srv.fetchImpl), email: EMAIL, password: PASSWORD });
+    const k = srv.userKey;
+    const sshKey = {
+      privateKey: await encryptString("-----BEGIN OPENSSH PRIVATE KEY-----\nAAA\n-----END OPENSSH PRIVATE KEY-----\n", k),
+      publicKey: await encryptString("ssh-ed25519 AAAA test", k),
+      keyFingerprint: await encryptString("SHA256:abc", k),
+    };
+    srv.ciphers.set("s", { id: "s", type: 5, name: await encryptString("laptop", k), sshKey, fields: null, revisionDate: "r0", deletedDate: null });
+    expect((await bw.list()).map((i) => [i.name, i.type])).toEqual([["laptop", "ssh"]]);
+    const item = await bw.get("laptop");
+    expect(item?.ssh).toEqual({ privateKey: expect.stringContaining("OPENSSH PRIVATE KEY"), publicKey: "ssh-ed25519 AAAA test", fingerprint: "SHA256:abc" });
+    await bw.setValue("laptop", "true", "agent");
+    expect(srv.ciphers.get("s")!.sshKey).toEqual(sshKey);
+    expect((await bw.get("laptop"))?.fields).toEqual([{ name: "agent", value: "true", type: "hidden" }]);
+    await expect(bw.setValue("laptop", "x")).rejects.toThrow(/only login items/);
+  });
+});
