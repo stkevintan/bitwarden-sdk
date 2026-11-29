@@ -314,6 +314,17 @@ export class BitwardenClient {
     return this.token!.access;
   }
 
+  /** The account id (the access token's `sub`), sent as `encryptedFor` as current clients do. */
+  private async userId(): Promise<string | undefined> {
+    const token = await this.accessToken();
+    try {
+      const part = token.split(".")[1]!.replace(/-/g, "+").replace(/_/g, "/");
+      return (JSON.parse(atob(part + "=".repeat((4 - (part.length % 4)) % 4))) as { sub?: string }).sub;
+    } catch {
+      return undefined;
+    }
+  }
+
   private async api<T>(method: string, path: string, body?: unknown): Promise<T> {
     const r = await this.http(`${this.base}${path}`, {
       method,
@@ -428,6 +439,7 @@ export class BitwardenClient {
       favorite: item.favorite ?? false,
       folderId: item.folderId ?? null,
       organizationId: null,
+      encryptedFor: await this.userId(),
       reprompt: 0,
       login: type === "login" ? await this.encLogin(item.login ?? {}, key) : undefined,
       secureNote: type === "note" ? { type: 0 } : undefined,
@@ -463,6 +475,7 @@ export class BitwardenClient {
       favorite: next.favorite ?? false,
       folderId: next.folderId ?? null,
       organizationId: null,
+      encryptedFor: await this.userId(),
       reprompt: next.reprompt ?? 0,
       key: next.key ?? null,
       login: next.type === 1 ? next.login : undefined,
@@ -503,6 +516,7 @@ export class BitwardenClient {
       favorite: c.favorite ?? false,
       folderId: c.folderId ?? null,
       organizationId: null,
+      encryptedFor: await this.userId(),
       reprompt: c.reprompt ?? 0,
       key: c.key ?? null,
       login: c.type === 1 ? c.login : undefined,
