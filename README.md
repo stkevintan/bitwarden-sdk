@@ -80,8 +80,9 @@ await BitwardenClient.login({
 
 ## Compatibility
 
-Tested in CI against **Vaultwarden** with the official **`bw` CLI**: items written by this
-library are read back by `bw`, and items written by `bw` are read and updated here. Also used
+Tested in CI against **Vaultwarden** with the official **`bw` CLI** (2026.7.0 and latest):
+items written by this library are read back by `bw`, and items written by `bw` are read and
+updated here. Also used
 in production against Warden.
 
 ## Security notes

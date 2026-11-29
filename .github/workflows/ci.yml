@@ -33,8 +33,6 @@ jobs:
       fail-fast: false
       matrix:
         bw: ["2026.7.0", "latest"]
-    # Newer CLIs may need server features Vaultwarden has not shipped yet; report, do not block.
-    continue-on-error: ${{ matrix.bw == 'latest' }}
     env:
       NODE_EXTRA_CA_CERTS: ${{ github.workspace }}/.ssl/cert.pem
     steps:
