@@ -182,9 +182,12 @@ describe.skipIf(process.platform === "win32")("with the real ssh-add and ssh-key
       expect(list.stdout.trim().split("\n")).toHaveLength(4);
 
       writeFileSync(join(dir, "msg"), "hello");
+      // Public keys alone, so ssh-keygen has to ask the agent (no private key file next to them).
+      const pubs = mkdtempSync(join(tmpdir(), "pubs-"));
       for (const name of ["ed", "rsa", "p521"]) {
+        writeFileSync(join(pubs, `${name}.pub`), readFileSync(join(dir, `${name}.pub`)));
         rmSync(join(dir, "msg.sig"), { force: true }); // ssh-keygen will not overwrite it
-        const s = await run("ssh-keygen", ["-Y", "sign", "-n", "test", "-f", join(dir, `${name}.pub`), join(dir, "msg")]);
+        const s = await run("ssh-keygen", ["-Y", "sign", "-n", "test", "-f", join(pubs, `${name}.pub`), join(dir, "msg")]);
         expect(s.status, s.stderr).toBe(0);
         const pub = readFileSync(join(dir, `${name}.pub`), "utf8").trim().split(" ");
         writeFileSync(join(dir, "allowed"), `me ${pub[0]} ${pub[1]}\n`);
