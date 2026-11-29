@@ -26,16 +26,11 @@ jobs:
       - run: npm run build
 
   # Real server + the official CLI: items written by either side must read back on the other.
+  # bw insists on HTTPS, so Vaultwarden runs with a throwaway self-signed certificate.
   interop:
     runs-on: ubuntu-latest
-    services:
-      vaultwarden:
-        image: vaultwarden/server:latest
-        env:
-          SIGNUPS_ALLOWED: "true"
-          SIGNUPS_VERIFY: "false"
-          I_REALLY_WANT_VOLATILE_STORAGE: "true"
-        ports: ["8080:80"]
+    env:
+      NODE_EXTRA_CA_CERTS: ${{ github.workspace }}/.ssl/cert.pem
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -44,11 +39,16 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm install -g @bitwarden/cli
-      - name: Wait for Vaultwarden
-        run: for i in $(seq 1 30); do curl -sf http://localhost:8080/alive && exit 0; sleep 2; done; exit 1
+      - name: Start Vaultwarden (TLS)
+        run: |
+          mkdir -p .ssl
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=localhost"             -addext "subjectAltName=DNS:localhost" -keyout .ssl/key.pem -out .ssl/cert.pem 2>/dev/null
+          docker run -d --name vw -p 8443:80 -v "$PWD/.ssl:/ssl:ro"             -e SIGNUPS_ALLOWED=true -e SIGNUPS_VERIFY=false -e I_REALLY_WANT_VOLATILE_STORAGE=true             -e ROCKET_TLS='{certs="/ssl/cert.pem",key="/ssl/key.pem"}'             vaultwarden/server:latest
+          for i in $(seq 1 30); do curl -sf --cacert .ssl/cert.pem https://localhost:8443/alive && exit 0; sleep 2; done
+          docker logs vw; exit 1
       - run: npx vitest run test/interop.test.ts
         env:
-          BW_INTEROP_SERVER: http://localhost:8080
+          BW_INTEROP_SERVER: https://localhost:8443
       - name: Server log on failure
         if: failure()
-        run: docker logs "${{ job.services.vaultwarden.id }}" 2>&1 | tail -60
+        run: docker logs vw 2>&1 | tail -60
