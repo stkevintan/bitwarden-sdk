@@ -1,0 +1,51 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [20, 22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  # Real server + the official CLI: items written by either side must read back on the other.
+  interop:
+    runs-on: ubuntu-latest
+    services:
+      vaultwarden:
+        image: vaultwarden/server:latest
+        env:
+          SIGNUPS_ALLOWED: "true"
+          SIGNUPS_VERIFY: "false"
+          I_REALLY_WANT_VOLATILE_STORAGE: "true"
+        ports: ["8080:80"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm install -g @bitwarden/cli
+      - name: Wait for Vaultwarden
+        run: for i in $(seq 1 30); do curl -sf http://localhost:8080/alive && exit 0; sleep 2; done; exit 1
+      - run: npx vitest run test/interop.test.ts
+        env:
+          BW_INTEROP_SERVER: http://localhost:8080

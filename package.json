@@ -1,0 +1,58 @@
+{
+  "name": "@rustup/bitwarden-sdk",
+  "version": "0.1.0",
+  "description": "Small, dependency-free Bitwarden/Vaultwarden client on WebCrypto: log in, read and write personal-vault items. Runs in Cloudflare Workers, browsers, Node, Deno and Bun.",
+  "keywords": [
+    "bitwarden",
+    "vaultwarden",
+    "password-manager",
+    "vault",
+    "webcrypto",
+    "cloudflare-workers",
+    "secrets"
+  ],
+  "license": "MIT",
+  "author": "stkevintan",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/stkevintan/bitwarden-sdk.git"
+  },
+  "homepage": "https://github.com/stkevintan/bitwarden-sdk#readme",
+  "bugs": {
+    "url": "https://github.com/stkevintan/bitwarden-sdk/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "!dist/**/*.map",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.test.json",
+    "test": "vitest run",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "hash-wasm": "^4.13.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.1"
+  }
+}
