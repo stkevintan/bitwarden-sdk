@@ -389,8 +389,20 @@ export class BitwardenClient {
   /** One item, fully decrypted, by id or unique name. */
   async get(nameOrId: string): Promise<Item | undefined> {
     const hit = await this.find(nameOrId);
-    if (!hit) return undefined;
-    const { c, key, name } = hit;
+    return hit ? this.decryptItem(hit) : undefined;
+  }
+
+  /**
+   * Many items, fully decrypted, with a single sync. `filter` sees each name first, so items
+   * that are not wanted are never decrypted beyond their name.
+   */
+  async getAll(filter: (name: string) => boolean = () => true): Promise<Item[]> {
+    const out: Item[] = [];
+    for (const hit of await this.withNames()) if (filter(hit.name)) out.push(await this.decryptItem(hit));
+    return out.sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  private async decryptItem({ c, key, name }: { c: WireCipher; key: SymmetricKey; name: string }): Promise<Item> {
     const fields: Field[] = [];
     for (const f of c.fields ?? [])
       fields.push({ name: (await optional(f.name, key)) ?? "", value: (await optional(f.value, key)) ?? "", type: FIELD_TYPES[f.type] ?? "text" });

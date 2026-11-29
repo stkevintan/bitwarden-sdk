@@ -227,3 +227,22 @@ describe("register fallback", () => {
     await expect(BitwardenClient.register({ server: "https://v", email: "a@b.c", password: "pw", iterations: 1000, fetch: fetchImpl })).rejects.toThrow(/email verification/);
   });
 });
+
+describe("getAll", () => {
+  it("decrypts the filtered items with one sync", async () => {
+    const srv = await fakeServer();
+    const bw = await BitwardenClient.login({ ...opts(srv.fetchImpl), email: EMAIL, password: PASSWORD });
+    await bw.create({ name: "node-a", login: { password: "ss://a" } });
+    await bw.create({ name: "node-b", login: { password: "ss://b" } });
+    await bw.create({ name: "other", login: { password: "x" } });
+    let syncs = 0;
+    const counting = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).includes("/api/sync")) syncs++;
+      return srv.fetchImpl(input, init);
+    }) as typeof fetch;
+    const bw2 = BitwardenClient.fromKeys({ ...opts(counting), keys: bw.exportKeys() });
+    const items = await bw2.getAll((n) => n.startsWith("node-"));
+    expect(items.map((i) => [i.name, i.login?.password])).toEqual([["node-a", "ss://a"], ["node-b", "ss://b"]]);
+    expect(syncs).toBe(1);
+  });
+});
