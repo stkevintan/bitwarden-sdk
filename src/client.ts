@@ -130,6 +130,23 @@ function camel(v: unknown): unknown {
   return v;
 }
 
+/** The server's own error text (never contains vault plaintext), shortened. */
+async function serverMessage(r: Response): Promise<string> {
+  try {
+    const t = await r.text();
+    try {
+      const j = camel(JSON.parse(t)) as { message?: string; errorModel?: { message?: string }; error_description?: string; error?: string };
+      const m = j.errorModel?.message ?? j.message ?? j.error_description ?? (typeof j.error === "string" ? j.error : undefined);
+      if (m) return `: ${m.slice(0, 200)}`;
+    } catch {
+      // not JSON
+    }
+    return t ? `: ${t.slice(0, 200)}` : "";
+  } catch {
+    return "";
+  }
+}
+
 const optional = async (s: string | null | undefined, key: SymmetricKey) => (s ? decryptString(s, key) : undefined);
 const encOpt = async (s: string | undefined, key: SymmetricKey) => (s === undefined || s === "" ? null : encryptString(s, key));
 
@@ -307,7 +324,7 @@ export class BitwardenClient {
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
-    if (!r.ok) throw new BitwardenError(`${method} ${path.split("?")[0]} failed (${r.status})`, r.status);
+    if (!r.ok) throw new BitwardenError(`${method} ${path.split("?")[0]} failed (${r.status})${await serverMessage(r)}`, r.status);
     const text = await r.text();
     return (text ? camel(JSON.parse(text)) : undefined) as T;
   }

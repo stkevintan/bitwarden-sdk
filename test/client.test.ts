@@ -223,7 +223,7 @@ describe("register fallback", () => {
 
   it("explains when the server wants email verification", async () => {
     const fetchImpl = (async (input: RequestInfo | URL) =>
-      new Response("", { status: new URL(String(input)).pathname === "/identity/accounts/register" ? 404 : 204 })) as typeof fetch;
+      new Response(null, { status: new URL(String(input)).pathname === "/identity/accounts/register" ? 404 : 204 })) as typeof fetch;
     await expect(BitwardenClient.register({ server: "https://v", email: "a@b.c", password: "pw", iterations: 1000, fetch: fetchImpl })).rejects.toThrow(/email verification/);
   });
 });
