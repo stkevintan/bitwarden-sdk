@@ -1,4 +1,4 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -167,18 +167,27 @@ describe.skipIf(process.platform === "win32")("with the real ssh-add and ssh-key
     const server = await serve(sock, p.personal);
     try {
       const env = { ...process.env, SSH_AUTH_SOCK: sock };
-      const run = (cmd: string, a: string[], input?: string) => spawnSync(cmd, a, { env, input, encoding: "utf8" });
-      const list = run("ssh-add", ["-L"]);
+      // Async: the agent answers from this same process, so a sync spawn would deadlock.
+      const run = (cmd: string, a: string[], input?: string) =>
+        new Promise<{ status: number | null; stdout: string; stderr: string }>((resolve) => {
+          const c = spawn(cmd, a, { env, stdio: ["pipe", "pipe", "pipe"] });
+          let stdout = "", stderr = "";
+          c.stdout.on("data", (d) => (stdout += d));
+          c.stderr.on("data", (d) => (stderr += d));
+          c.on("close", (status) => resolve({ status, stdout, stderr }));
+          c.stdin.end(input ?? "");
+        });
+      const list = await run("ssh-add", ["-L"]);
       expect(list.status, list.stderr).toBe(0);
       expect(list.stdout.trim().split("\n")).toHaveLength(4);
 
       writeFileSync(join(dir, "msg"), "hello");
       for (const name of ["ed", "rsa", "p521"]) {
-        const s = run("ssh-keygen", ["-Y", "sign", "-n", "test", "-f", join(dir, `${name}.pub`), join(dir, "msg")]);
+        const s = await run("ssh-keygen", ["-Y", "sign", "-n", "test", "-f", join(dir, `${name}.pub`), join(dir, "msg")]);
         expect(s.status, s.stderr).toBe(0);
         const pub = readFileSync(join(dir, `${name}.pub`), "utf8").trim().split(" ");
         writeFileSync(join(dir, "allowed"), `me ${pub[0]} ${pub[1]}\n`);
-        const v = run("ssh-keygen", ["-Y", "verify", "-f", join(dir, "allowed"), "-I", "me", "-n", "test", "-s", join(dir, "msg.sig")], "hello");
+        const v = await run("ssh-keygen", ["-Y", "verify", "-f", join(dir, "allowed"), "-I", "me", "-n", "test", "-s", join(dir, "msg.sig")], "hello");
         expect(v.status, v.stderr + v.stdout).toBe(0);
       }
     } finally {
