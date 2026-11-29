@@ -227,11 +227,14 @@ export class BitwardenClient {
       kdf: 0,
       kdfIterations: iterations,
     };
-    const r = await http(`${opts.server.replace(/\/+$/, "")}/identity/accounts/register`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
-    });
+    const base = opts.server.replace(/\/+$/, "");
+    const post = (path: string, b: unknown) => http(`${base}${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) });
+    let r = await post("/identity/accounts/register", body);
+    if (r.status === 404 || r.status === 405) {
+      // Vaultwarden and older servers: the legacy endpoint and field names.
+      const { userSymmetricKey, userAsymmetricKeys, ...rest } = body;
+      r = await post("/api/accounts/register", { ...rest, key: userSymmetricKey, keys: userAsymmetricKeys });
+    }
     if (!r.ok) throw new BitwardenError(`register failed (${r.status}): ${(await r.text()).slice(0, 200)}`, r.status);
   }
 

@@ -200,3 +200,19 @@ describe("BitwardenClient", () => {
     expect(keys.publicKey.length).toBeGreaterThan(300);
   });
 });
+
+describe("register fallback", () => {
+  it("uses the legacy endpoint and field names when the current one is missing", async () => {
+    const calls: { path: string; body: Record<string, unknown> }[] = [];
+    const fetchImpl = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = new URL(String(input)).pathname;
+      calls.push({ path, body: JSON.parse(String(init!.body)) });
+      return new Response("", { status: path === "/identity/accounts/register" ? 404 : 200 });
+    }) as typeof fetch;
+    await BitwardenClient.register({ server: "https://vault.test", email: "a@b.c", password: "pw", iterations: 1000, fetch: fetchImpl });
+    expect(calls.map((c) => c.path)).toEqual(["/identity/accounts/register", "/api/accounts/register"]);
+    expect(calls[1]!.body).toHaveProperty("key");
+    expect(calls[1]!.body).toHaveProperty("keys.encryptedPrivateKey");
+    expect(calls[1]!.body).not.toHaveProperty("userSymmetricKey");
+  });
+});
