@@ -29,6 +29,12 @@ jobs:
   # bw insists on HTTPS, so Vaultwarden runs with a throwaway self-signed certificate.
   interop:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        bw: ["2026.7.0", "latest"]
+    # Newer CLIs may need server features Vaultwarden has not shipped yet; report, do not block.
+    continue-on-error: ${{ matrix.bw == 'latest' }}
     env:
       NODE_EXTRA_CA_CERTS: ${{ github.workspace }}/.ssl/cert.pem
     steps:
@@ -38,7 +44,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm install -g @bitwarden/cli@2026.7.0
+      - run: npm install -g @bitwarden/cli@${{ matrix.bw }}
       - name: Start Vaultwarden (TLS)
         run: |
           mkdir -p .ssl
