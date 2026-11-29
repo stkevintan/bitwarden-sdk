@@ -18,7 +18,7 @@ describe.skipIf(!server)("interop with a server and the bw CLI", () => {
   const bw = (...args: string[]) => execFileSync("bw", args, { env, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] }).trim();
 
   it("items written by either side read back on the other", { timeout: 120_000 }, async () => {
-    await BitwardenClient.register({ server: server!, email, password, iterations: 100_000 });
+    await BitwardenClient.register({ server: server!, email, password, iterations: 600_000 });
     const sdk = await BitwardenClient.login({ server: server!, email, password, device: { id: "7d1f2a3b-4c5d-4e6f-8a9b-0c1d2e3f4a5b" } });
 
     await sdk.create({ name: "from-sdk", login: { username: "u", password: "p", uris: ["https://a.test"] }, fields: [{ name: "f", value: "v" }] });

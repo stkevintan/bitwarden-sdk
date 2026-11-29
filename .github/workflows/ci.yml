@@ -38,7 +38,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm install -g @bitwarden/cli
+      - run: npm install -g @bitwarden/cli@2026.7.0
       - name: Start Vaultwarden (TLS)
         run: |
           mkdir -p .ssl
