@@ -49,3 +49,6 @@ jobs:
       - run: npx vitest run test/interop.test.ts
         env:
           BW_INTEROP_SERVER: http://localhost:8080
+      - name: Server log on failure
+        if: failure()
+        run: docker logs "${{ job.services.vaultwarden.id }}" 2>&1 | tail -60
