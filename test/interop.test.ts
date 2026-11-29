@@ -15,7 +15,7 @@ describe.skipIf(!server)("interop with a server and the bw CLI", () => {
   const email = `t-${randomToken(8).toLowerCase()}@example.com`;
   const password = randomToken(20);
   const env: NodeJS.ProcessEnv = { ...process.env, BITWARDENCLI_APPDATA_DIR: mkdtempSync(join(tmpdir(), "bw-")), BW_PASSWORD: password };
-  const bw = (...args: string[]) => execFileSync("bw", args, { env, encoding: "utf8" }).trim();
+  const bw = (...args: string[]) => execFileSync("bw", args, { env, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] }).trim();
 
   it("items written by either side read back on the other", { timeout: 120_000 }, async () => {
     await BitwardenClient.register({ server: server!, email, password, iterations: 100_000 });
@@ -25,8 +25,8 @@ describe.skipIf(!server)("interop with a server and the bw CLI", () => {
     await sdk.setValue("from-sdk", "v2", "f");
 
     bw("config", "server", server!);
-    bw("login", email, "--passwordenv", "BW_PASSWORD");
-    env.BW_SESSION = bw("unlock", "--passwordenv", "BW_PASSWORD", "--raw");
+    env.BW_SESSION = bw("login", email, "--passwordenv", "BW_PASSWORD", "--raw");
+    expect(env.BW_SESSION.length).toBeGreaterThan(20);
     bw("sync");
     const item = JSON.parse(bw("get", "item", "from-sdk"));
     expect(item.login.username).toBe("u");
