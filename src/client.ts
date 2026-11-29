@@ -231,9 +231,22 @@ export class BitwardenClient {
     const post = (path: string, b: unknown) => http(`${base}${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) });
     let r = await post("/identity/accounts/register", body);
     if (r.status === 404 || r.status === 405) {
-      // Vaultwarden and older servers: the legacy endpoint and field names.
-      const { userSymmetricKey, userAsymmetricKeys, ...rest } = body;
-      r = await post("/api/accounts/register", { ...rest, key: userSymmetricKey, keys: userAsymmetricKeys });
+      // Current Bitwarden/Vaultwarden flow: ask for a verification token, then finish. When the
+      // server does not require email verification it returns the token directly.
+      const v = await http(`${base}/identity/accounts/register/send-verification-email`, {
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify({ email, name: body.name, receiveMarketingEmails: false }),
+      });
+      const text = v.ok ? await v.text() : "";
+      if (!v.ok || !text) throw new BitwardenError(`register failed (${v.status}): the server requires email verification or refuses sign-ups`, v.status || 400);
+      let token = text;
+      try {
+        token = JSON.parse(text) as string;
+      } catch {
+        // plain-text token
+      }
+      r = await post("/identity/accounts/register/finish", { ...body, emailVerificationToken: token });
     }
     if (!r.ok) throw new BitwardenError(`register failed (${r.status}): ${(await r.text()).slice(0, 200)}`, r.status);
   }

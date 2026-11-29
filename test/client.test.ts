@@ -202,17 +202,28 @@ describe("BitwardenClient", () => {
 });
 
 describe("register fallback", () => {
-  it("uses the legacy endpoint and field names when the current one is missing", async () => {
+  it("uses the verification-token flow when the direct endpoint is missing", async () => {
     const calls: { path: string; body: Record<string, unknown> }[] = [];
     const fetchImpl = (async (input: RequestInfo | URL, init?: RequestInit) => {
       const path = new URL(String(input)).pathname;
       calls.push({ path, body: JSON.parse(String(init!.body)) });
-      return new Response("", { status: path === "/identity/accounts/register" ? 404 : 200 });
+      if (path === "/identity/accounts/register") return new Response("", { status: 404 });
+      if (path.endsWith("/send-verification-email")) return Response.json("TOKEN");
+      return new Response("", { status: 200 });
     }) as typeof fetch;
     await BitwardenClient.register({ server: "https://vault.test", email: "a@b.c", password: "pw", iterations: 1000, fetch: fetchImpl });
-    expect(calls.map((c) => c.path)).toEqual(["/identity/accounts/register", "/api/accounts/register"]);
-    expect(calls[1]!.body).toHaveProperty("key");
-    expect(calls[1]!.body).toHaveProperty("keys.encryptedPrivateKey");
-    expect(calls[1]!.body).not.toHaveProperty("userSymmetricKey");
+    expect(calls.map((c) => c.path)).toEqual([
+      "/identity/accounts/register",
+      "/identity/accounts/register/send-verification-email",
+      "/identity/accounts/register/finish",
+    ]);
+    expect(calls[2]!.body).toMatchObject({ email: "a@b.c", emailVerificationToken: "TOKEN" });
+    expect(calls[2]!.body).toHaveProperty("userAsymmetricKeys.encryptedPrivateKey");
+  });
+
+  it("explains when the server wants email verification", async () => {
+    const fetchImpl = (async (input: RequestInfo | URL) =>
+      new Response("", { status: new URL(String(input)).pathname === "/identity/accounts/register" ? 404 : 204 })) as typeof fetch;
+    await expect(BitwardenClient.register({ server: "https://v", email: "a@b.c", password: "pw", iterations: 1000, fetch: fetchImpl })).rejects.toThrow(/email verification/);
   });
 });
