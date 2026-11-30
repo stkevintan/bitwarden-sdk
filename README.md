@@ -1,4 +1,4 @@
-# @rustup/bitwarden-sdk
+# @webfuse/bitwarden-sdk
 
 A small, dependency-free client for **Bitwarden-compatible servers** (Bitwarden, Vaultwarden,
 [Warden](https://github.com/stkevintan/warden-worker)): log in, then list, read, create, update
@@ -7,13 +7,13 @@ ever sees ciphertext. It uses WebCrypto only and runs in **Cloudflare Workers, b
 Node ≥ 20, Deno and Bun**.
 
 ```sh
-npm install @rustup/bitwarden-sdk
+npm install @webfuse/bitwarden-sdk
 ```
 
 ## Usage
 
 ```ts
-import { BitwardenClient } from "@rustup/bitwarden-sdk";
+import { BitwardenClient } from "@webfuse/bitwarden-sdk";
 
 const bw = await BitwardenClient.login({
   server: "https://vault.example.com",

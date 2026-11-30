@@ -13,7 +13,7 @@ import { spawn } from "node:child_process";
 import { appendFileSync, chmodSync, existsSync, mkdirSync, unlinkSync } from "node:fs";
 import { createServer, type Server, type Socket } from "node:net";
 import { dirname } from "node:path";
-import type { BitwardenClient, Item } from "@rustup/bitwarden-sdk";
+import type { BitwardenClient, Item } from "@webfuse/bitwarden-sdk";
 import { parsePrivateKey, type SshKey } from "./keys.js";
 import { handle, type Binding, type Conn, type Policy, type SignRequest } from "./protocol.js";
 

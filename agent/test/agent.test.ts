@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import type { Item } from "@rustup/bitwarden-sdk";
+import type { Item } from "@webfuse/bitwarden-sdk";
 import { loadKeys, makePolicies, serve, type VaultKey } from "../src/agent.js";
 import { fingerprint, parsePrivateKey, SSH_AGENT_RSA_SHA2_256, SSH_AGENT_RSA_SHA2_512 } from "../src/keys.js";
 import { handle, MSG, verifyHostSignature, type Conn } from "../src/protocol.js";

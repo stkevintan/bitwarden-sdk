@@ -12,7 +12,7 @@ import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir, platform } from "node:os";
 import { join } from "node:path";
-import { BitwardenClient } from "@rustup/bitwarden-sdk";
+import { BitwardenClient } from "@webfuse/bitwarden-sdk";
 import { commandApprover, loadKeys, makePolicies, serve, type VaultKey } from "./agent.js";
 import { fingerprint } from "./keys.js";
 

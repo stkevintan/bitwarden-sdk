@@ -1,5 +1,5 @@
 {
-  "name": "@rustup/warden-ssh-agent",
+  "name": "@webfuse/warden-ssh-agent",
   "version": "0.1.0",
   "description": "ssh-agent backed by a Bitwarden-compatible vault (Bitwarden, Vaultwarden, Warden), with a separate host-restricted socket for AI agents and automation.",
   "keywords": [
@@ -35,10 +35,11 @@
     "prepare": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@rustup/bitwarden-sdk": "file:.."
+    "@webfuse/bitwarden-sdk": "file:.."
   },
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

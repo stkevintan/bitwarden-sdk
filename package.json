@@ -1,5 +1,5 @@
 {
-  "name": "@rustup/bitwarden-sdk",
+  "name": "@webfuse/bitwarden-sdk",
   "version": "0.1.0",
   "description": "Small, dependency-free Bitwarden/Vaultwarden client on WebCrypto: log in, read and write personal-vault items. Runs in Cloudflare Workers, browsers, Node, Deno and Bun.",
   "keywords": [
@@ -48,7 +48,8 @@
     "prepare": "tsc -p tsconfig.json"
   },
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

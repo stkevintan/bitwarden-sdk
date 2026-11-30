@@ -1,8 +1,8 @@
-# @rustup/warden-ssh-agent
+# @webfuse/warden-ssh-agent
 
 An ssh-agent whose keys live in a Bitwarden-compatible vault (Bitwarden, Vaultwarden,
 [Warden](https://github.com/stkevintan/warden-worker)), built on
-[`@rustup/bitwarden-sdk`](../README.md). Private keys are decrypted into memory only; nothing is
+[`@webfuse/bitwarden-sdk`](../README.md). Private keys are decrypted into memory only; nothing is
 written to disk except a signature log.
 
 It serves **two sockets**:
@@ -26,7 +26,7 @@ Every signature, allowed or refused, is logged as a JSON line
 ## Use
 
 ```sh
-npx @rustup/warden-ssh-agent start --server https://vault.example.com --email you@example.com
+npx @webfuse/warden-ssh-agent start --server https://vault.example.com --email you@example.com
 # Vault master password: ********
 # SSH_AUTH_SOCK=/run/user/1000/warden-ssh-agent.sock; export SSH_AUTH_SOCK;
 # # for AI agents and automation: SSH_AUTH_SOCK=/run/user/1000/warden-ssh-agent-agents.sock
