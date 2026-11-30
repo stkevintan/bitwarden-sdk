@@ -454,24 +454,45 @@ export class BitwardenClient {
     };
   }
 
-  /** Create an item (encrypted with the user key). Returns its id. */
-  async create(item: NewItem): Promise<string> {
+  private async encryptNew(item: NewItem, encryptedFor: string | undefined) {
     const key = this.userKey;
     const type = item.type ?? "login";
-    const body = {
+    return {
       type: TYPE_NUM[type],
       name: await encryptString(item.name, key),
       notes: await encOpt(item.notes, key),
       favorite: item.favorite ?? false,
       folderId: item.folderId ?? null,
       organizationId: null,
-      encryptedFor: await this.userId(),
+      encryptedFor,
       reprompt: 0,
       login: type === "login" ? await this.encLogin(item.login ?? {}, key) : undefined,
       secureNote: type === "note" ? { type: 0 } : undefined,
       fields: await this.encFields(item.fields, key),
     };
+  }
+
+  /** Create an item (encrypted with the user key). Returns its id. */
+  async create(item: NewItem): Promise<string> {
+    const body = await this.encryptNew(item, await this.userId());
     return (await this.api<WireCipher>("POST", "/api/ciphers", body)).id;
+  }
+
+  /**
+   * Create many items in one request (the server's import endpoint), e.g. where each request
+   * is limited in sub-requests (Cloudflare Workers). All or nothing on the server side;
+   * ids are not returned — list or get by name afterwards.
+   */
+  async createMany(items: NewItem[]): Promise<void> {
+    if (!items.length) return;
+    const encryptedFor = await this.userId();
+    const ciphers = [];
+    for (const item of items) {
+      const c = await this.encryptNew(item, encryptedFor);
+      delete (c as { folderId?: unknown }).folderId; // import assigns folders by folderRelationships
+      ciphers.push(c);
+    }
+    await this.api("POST", "/api/ciphers/import", { ciphers, folders: [], folderRelationships: [] });
   }
 
   /** Replace the parts given in `patch`; everything else is sent back untouched. */

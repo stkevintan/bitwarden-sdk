@@ -23,6 +23,7 @@ describe.skipIf(!server)("interop with a server and the bw CLI", () => {
 
     await sdk.create({ name: "from-sdk", login: { username: "u", password: "p", uris: ["https://a.test"] }, fields: [{ name: "f", value: "v" }] });
     await sdk.setValue("from-sdk", "v2", "f");
+    await sdk.createMany([{ name: "bulk-1", login: { password: "b1" } }, { name: "bulk-2", notes: "n2", type: "note" }]);
 
     bw("config", "server", server!);
     env.BW_SESSION = bw("login", email, "--passwordenv", "BW_PASSWORD", "--raw");
@@ -33,6 +34,8 @@ describe.skipIf(!server)("interop with a server and the bw CLI", () => {
     expect(item.login.password).toBe("p");
     expect(item.login.uris[0].uri).toBe("https://a.test");
     expect(item.fields).toEqual([expect.objectContaining({ name: "f", value: "v2", type: 1 })]);
+    expect(bw("get", "password", "bulk-1")).toBe("b1");
+    expect(JSON.parse(bw("get", "item", "bulk-2")).notes).toBe("n2");
 
     const template = { type: 1, name: "from-cli", notes: "n", login: { username: "cu", password: "cp" }, fields: [{ name: "k", value: "kv", type: 1 }] };
     bw("create", "item", Buffer.from(JSON.stringify(template)).toString("base64"));

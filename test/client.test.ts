@@ -44,6 +44,15 @@ async function fakeServer() {
     const auth = (init?.headers as Record<string, string>).authorization ?? "";
     if (!auth.startsWith("Bearer AT")) return new Response("", { status: 401 });
     if (url.pathname === "/api/sync") return Response.json({ Ciphers: [...ciphers.values()] });
+    if (url.pathname === "/api/ciphers/import" && method === "POST") {
+      const body = JSON.parse(String(init!.body)) as { ciphers: Record<string, unknown>[]; folders: unknown[] };
+      if (!Array.isArray(body.folders)) return new Response("", { status: 400 });
+      for (const c of body.ciphers) {
+        const id = `c${++n}`;
+        ciphers.set(id, { ...c, id, revisionDate: `r${n}`, deletedDate: null });
+      }
+      return new Response("");
+    }
     if (url.pathname === "/api/ciphers" && method === "POST") {
       const id = `c${++n}`;
       ciphers.set(id, { ...JSON.parse(String(init!.body)), id, revisionDate: `r${n}`, deletedDate: null });
@@ -265,5 +274,25 @@ describe("SSH-key items", () => {
     expect(srv.ciphers.get("s")!.sshKey).toEqual(sshKey);
     expect((await bw.get("laptop"))?.fields).toEqual([{ name: "agent", value: "true", type: "hidden" }]);
     await expect(bw.setValue("laptop", "x")).rejects.toThrow(/only login items/);
+  });
+});
+
+describe("createMany", () => {
+  it("creates many items with one request", async () => {
+    const srv = await fakeServer();
+    const bw = await BitwardenClient.login({ ...opts(srv.fetchImpl), email: EMAIL, password: PASSWORD });
+    let posts = 0;
+    const counting = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if ((init?.method ?? "GET") === "POST" && String(input).includes("/api/ciphers")) posts++;
+      return srv.fetchImpl(input, init);
+    }) as typeof fetch;
+    const bw2 = BitwardenClient.fromKeys({ ...opts(counting), keys: bw.exportKeys() });
+    await bw2.createMany(Array.from({ length: 60 }, (_, i) => ({ name: `n${i}`, login: { password: `p${i}` } })));
+    expect(posts).toBe(1);
+    const items = await bw2.getAll();
+    expect(items).toHaveLength(60);
+    expect(items.find((i) => i.name === "n42")?.login?.password).toBe("p42");
+    await bw2.createMany([]);
+    expect(posts).toBe(1);
   });
 });
