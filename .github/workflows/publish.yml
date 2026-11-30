@@ -1,8 +1,12 @@
 name: publish
 
+# Publishes @webfuse/bitwarden-sdk, then @webfuse/warden-ssh-agent, when a release is published.
+# Either package is skipped when its current version is already on npm.
+
 on:
   release:
     types: [published]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -11,13 +15,26 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    env:
+      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
-      - run: npm ci
-      - run: npm publish --provenance
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: bitwarden-sdk
+        run: |
+          npm ci
+          v=$(node -p 'require("./package.json").version')
+          if npm view "@webfuse/bitwarden-sdk@$v" version >/dev/null 2>&1; then echo "$v already published"; else npm publish --provenance; fi
+      - name: warden-ssh-agent
+        working-directory: agent
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+          # In the repo the agent uses the SDK next to it; the published package depends on the npm release.
+          npm pkg set "dependencies.@webfuse/bitwarden-sdk=^$(node -p 'require("../package.json").version')"
+          v=$(node -p 'require("./package.json").version')
+          if npm view "@webfuse/warden-ssh-agent@$v" version >/dev/null 2>&1; then echo "$v already published"; else npm publish --provenance; fi
